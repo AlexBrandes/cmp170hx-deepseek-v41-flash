@@ -50,19 +50,18 @@ untuned. The A4NX routed experts only run on this engine.
 
 The weights take about 149 GiB across the cards and the KV cache is small (about
 2.3 KB per token for the whole model), so the cards' memory goes almost entirely
-to weights. Only 64/40/64 has been run. These are estimates from the memory the
-tested setup reports, not measurements:
+to weights. We have run 64/40/64; a user has run two 80 GB cards:
 
-| Cards | Layer split | `GPUS` / `.env` | KV cache (estimate) |
+| Cards | Layer split | `GPUS` / `.env` | KV cache |
 |---|---|---|---:|
 | 64 + 40 + 64 GB (tested) | 15 / 10 / 15 | `GPUS=0,2,1` | 628,000 tokens (measured) |
-| 3 × 64 GB | 13 / 14 / 13 | `LAYER_PARTITION=13,14,13` | about 11 million tokens |
-| 2 × 80 GB (not tested) | 20 / 20 | two cards in `GPUS` | about 600,000 tokens |
+| 3 × 64 GB | 13 / 14 / 13 | `LAYER_PARTITION=13,14,13` | about 11 million tokens (estimate) |
+| 2 × 80 GB | 20 / 20 | two cards in `GPUS` | about 708,000 tokens (user's measurement) |
 
-On two 80 GB cards the model only fits at `GPU_MEMORY_UTILIZATION=0.99`, which
-`start.sh` sets when `GPUS` names two cards; at the default 0.97 the engine stops
-at startup for lack of memory. That leaves little headroom, and the two-card
-layout has not been run.
+On two 80 GB cards the model only fits at `GPU_MEMORY_UTILIZATION=0.99`; at the
+default 0.97 the engine stops at startup for lack of memory. When `GPUS` names
+two cards, `start.sh` sets 0.99 and steps of 1,024 tokens. The cache then holds
+2.7 requests at the full 262,144-token window.
 
 At 628,000 tokens the cache holds 2.4 requests at the full 262,144-token window;
 four sequences of up to about 157,000 tokens each fit at once. With three 64 GB

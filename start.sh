@@ -28,8 +28,11 @@ done
 PP_SIZE=$(echo "$GPUS" | tr ',' '\n' | grep -c .)
 case "$PP_SIZE" in
   3) LAYER_PARTITION=${LAYER_PARTITION:-15,10,15} ;;   # 64 / 40 / 64 GB: list the 40 GB card second
+  # Two 80 GB cards: the weights only fit at 0.99, and 2048-token steps leave no memory for the KV cache after
+  # warmup.
   2) LAYER_PARTITION=${LAYER_PARTITION:-20,20}
-     GPU_MEMORY_UTILIZATION=${GPU_MEMORY_UTILIZATION:-0.99} ;;   # two 80 GB cards
+     GPU_MEMORY_UTILIZATION=${GPU_MEMORY_UTILIZATION:-0.99}
+     MAX_NUM_BATCHED_TOKENS=${MAX_NUM_BATCHED_TOKENS:-1024} ;;
   *) die "GPUS must name two or three cards, e.g. 0,2,1" ;;
 esac
 docker image inspect "$IMAGE" >/dev/null 2>&1 || docker pull "$IMAGE"
@@ -41,6 +44,7 @@ docker run -d --name "$NAME" --gpus "\"device=$GPUS\"" -e CUDA_VISIBLE_DEVICES="
   -e PP_SIZE="$PP_SIZE" -e LAYER_PARTITION="$LAYER_PARTITION" \
   -e GPU_MEMORY_UTILIZATION="${GPU_MEMORY_UTILIZATION:-0.97}" \
   -e MAX_MODEL_LEN="${MAX_MODEL_LEN:-262144}" -e MAX_NUM_SEQS="${MAX_NUM_SEQS:-4}" \
+  -e MAX_NUM_BATCHED_TOKENS="${MAX_NUM_BATCHED_TOKENS:-2048}" \
   -p "$HOST:$PORT:8000" \
   -v "$MODEL_DIR:/model:ro" \
   -v "$ENGRAM_DIR:/engram:ro" \

@@ -5,7 +5,8 @@
 # /model:  codebrandes/DeepSeek-V4.1-Flash-1017-A4NX-2.2bpw (includes the INT8 dense weights in int8/)
 # /engram: the Engram tables from deepseek-ai/DeepSeek-V4.1-Flash-1017 (model.safetensors.index.json and
 #          shards 47-48), read from disk at run time
-# Card count and layer split come from start.sh: PP_SIZE, LAYER_PARTITION, GPU_MEMORY_UTILIZATION.
+# Card count, layer split and memory settings come from start.sh: PP_SIZE, LAYER_PARTITION, GPU_MEMORY_UTILIZATION,
+# MAX_NUM_BATCHED_TOKENS.
 set -euo pipefail
 
 export VLLM_CACHE_ROOT=/cache/vllm
@@ -82,7 +83,8 @@ exec vllm serve /model \
   --quantization exl3 --load-format exl3 --dtype bfloat16 --tokenizer-mode deepseek_v41 \
   --pipeline-parallel-size "$PP_SIZE" --tensor-parallel-size 1 --mm-encoder-tp-mode data \
   --max-model-len "${MAX_MODEL_LEN:-262144}" --kv-cache-pool-per-pp-stage \
-  --max-num-seqs "${MAX_NUM_SEQS:-4}" --max-num-batched-tokens 2048 --prefill-chunk-with-decodes 512 \
+  --max-num-seqs "${MAX_NUM_SEQS:-4}" --max-num-batched-tokens "${MAX_NUM_BATCHED_TOKENS:-2048}" \
+  --prefill-chunk-with-decodes 512 \
   --gpu-memory-utilization "${GPU_MEMORY_UTILIZATION:-0.97}" \
   --enable-auto-tool-choice --tool-call-parser deepseek_v41 --reasoning-parser deepseek_v41 \
   --enable-prompt-tokens-details \
