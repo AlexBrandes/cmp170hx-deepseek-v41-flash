@@ -9,10 +9,10 @@ ARG UPSTREAM_COMMIT=a0d7356b98e929c17051bac44f5a086e4117974d
 ARG VLLM_WHEEL=https://wheels.vllm.ai/a0d7356b98e929c17051bac44f5a086e4117974d/vllm-0.33.0rc1.dev659%2Bga0d7356b9-cp38-abi3-manylinux_2_28_x86_64.whl
 ARG VLLM_WHEEL_SHA256=5e293d985d0e3964538c989d6123d1b073c2c12d5384c5429e7357868e9e47e2
 ARG SOURCE_URL=https://codeload.github.com/AlexBrandes/vllm/tar.gz
-ARG VLLM_BRANCH_COMMIT=a18d750b19fd5120554ecf85a9bb1be0058df695
-ARG VLLM_BRANCH_SHA256=cb75363fe2bfb107e72166ce3779d9cee3b4b0f8a49a7742f39a28bdd0328e55
-ARG PLUGIN_COMMIT=0342f80c51fb2837456d231860028880122ee5b6
-ARG PLUGIN_SHA256=6f7b50e7763d2f81db5a982f8d300306c25a95131578ff6b975cdd5485e071e7
+ARG VLLM_BRANCH_COMMIT=29a1c0fdacd9f928a3eddef5b25784e2b0a1482c
+ARG VLLM_BRANCH_SHA256=6a91f14251df6f3c3ae72bfbe2aa384ec8082ce7a70c9576de6c60112bcbca16
+ARG PLUGIN_COMMIT=b714522fb47f31f4b92dcd12c5d5ef1cfb8624e8
+ARG PLUGIN_SHA256=6634d5822556e111b7fb9e110a8eb35595f27eac7f02662e4ad9224f7d2c4b7c
 
 ENV DEBIAN_FRONTEND=noninteractive \
     VIRTUAL_ENV=/opt/venv \
@@ -24,12 +24,13 @@ RUN apt-get update \
     && python3.12 -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir uv==0.9.8
 
-# 1. Upstream vLLM at the base commit, with its pinned dependencies.
+# 1. Upstream vLLM at the base commit, its dependencies at the versions in constraints.txt.
+COPY constraints.txt /tmp/constraints.txt
 RUN curl -fsSL -o /tmp/vllm.whl "${VLLM_WHEEL}" \
     && echo "${VLLM_WHEEL_SHA256}  /tmp/vllm.whl" | sha256sum -c - \
     && mv /tmp/vllm.whl "/tmp/$(basename "${VLLM_WHEEL}" | sed 's/%2B/+/')" \
-    && uv pip install --no-cache /tmp/vllm-*.whl \
-    && rm -f /tmp/vllm-*.whl
+    && uv pip install --no-cache --constraint /tmp/constraints.txt /tmp/vllm-*.whl \
+    && rm -f /tmp/vllm-*.whl /tmp/constraints.txt
 
 # 2. The vLLM branch (upstream + the fork's commits, including the DeepSeek-V4.1 hooks and the per-stage KV
 #    cache pools): its Python files over the installed package. The wheel keeps its compiled extensions.

@@ -42,8 +42,9 @@ The API listens on `127.0.0.1:8000` as model `deepseek-v4.1-flash-a4nx-2.2bpw`.
   and the drafter's embeddings, on top of the usual vLLM process memory (the
   test host has 93 GB).
 
-The kernels are tuned for this card (sm_80, 74 SMs) and this checkpoint. The
-A4NX routed experts only run on this engine.
+The kernels are tuned for this card (sm_80, 74 SMs) and this checkpoint. Cards
+with fewer than 74 SMs are not supported; cards with more run the same kernels,
+untuned. The A4NX routed experts only run on this engine.
 
 ### Other card sets
 
@@ -162,8 +163,8 @@ calls), 565 WikiText passages and long WikiText passages, top-20 logprobs.
 
 | | |
 |---|---|
-| Engine | Three pins from [AlexBrandes/vllm](https://github.com/AlexBrandes/vllm), in `versions.env`: upstream vLLM's wheel for [`a0d7356b98`](https://github.com/vllm-project/vllm/commit/a0d7356b98e929c17051bac44f5a086e4117974d); the fork's DeepSeek-V4.1 vLLM branch at [`a18d750b19`](https://github.com/AlexBrandes/vllm/commit/a18d750b19fd5120554ecf85a9bb1be0058df695), Python files over the wheel; and the vllm-cmp170hx plugin at [`0342f80c51`](https://github.com/AlexBrandes/vllm/commit/0342f80c51fb2837456d231860028880122ee5b6) |
-| Image | `ghcr.io/alexbrandes/cmp170hx-dsv41-flash-a4nx@sha256:990be3cf6f219eccdabb3e826253f46a1e06967e327b65e2b00e260813b212eb`: CUDA 13.0 Ubuntu 24.04 base pinned by digest, plus the three pins, each fetched by commit and checked by sha256. `docker/build.sh` rebuilds it (no GPU needed) |
+| Engine | Three pins from [AlexBrandes/vllm](https://github.com/AlexBrandes/vllm), in `versions.env`: upstream vLLM's wheel for [`a0d7356b98`](https://github.com/vllm-project/vllm/commit/a0d7356b98e929c17051bac44f5a086e4117974d); the fork's DeepSeek-V4.1 vLLM branch at [`29a1c0fdac`](https://github.com/AlexBrandes/vllm/commit/29a1c0fdacd9f928a3eddef5b25784e2b0a1482c), Python files over the wheel; and the vllm-cmp170hx plugin at [`b714522fb4`](https://github.com/AlexBrandes/vllm/commit/b714522fb47f31f4b92dcd12c5d5ef1cfb8624e8) |
+| Image | `ghcr.io/alexbrandes/cmp170hx-dsv41-flash-a4nx@sha256:9baebc44b7711c988187b3b6fc85a58a163cfc2b4e547983629dab7342c38a3e`: CUDA 13.0 Ubuntu 24.04 base pinned by digest, plus the three pins, each fetched by commit and checked by sha256. `docker/build.sh` rebuilds it (no GPU needed) |
 | Checkpoint | [`codebrandes/DeepSeek-V4.1-Flash-1017-A4NX-2.2bpw`](https://huggingface.co/codebrandes/DeepSeek-V4.1-Flash-1017-A4NX-2.2bpw/tree/2aaf191ccb6078319ed41c1bc85ed1b2e6f2c093) at revision `2aaf191ccb6078319ed41c1bc85ed1b2e6f2c093`: routed experts in A4NX at 2.5 bits on layers 0–6 and 36–39 and 2.0 bits on layers 7–35, the MTP layers' experts at 2.0, everything else in EXL3 at 6 bits, the vision tower in BF16. Its model card describes the codebook |
 | Dense weights | The checkpoint's `int8/dense.safetensors` (8.1 GB): the attention projections (with the compressor and indexer), the shared experts, the Engram projection, the MTP layers' matrices and the LM head in INT8, made from the original weights with one scale per output row. The dense matrices run as INT8 × INT8 with per-token activation scales; the LM head runs INT8 weights against FP16 activations. The checkpoint's 6-bit copies of these matrices are not loaded |
 | Engram tables | DeepSeek's own (shards 47–48 of [`deepseek-ai/DeepSeek-V4.1-Flash-1017`](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017) at revision `1bae0e1088`), read from the SSD while serving, with scales and an 8 GiB row cache in host memory |

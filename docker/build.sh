@@ -15,7 +15,7 @@ while [ $# -gt 0 ]; do
 done
 ctx=$(mktemp -d)
 trap 'rm -rf "$ctx"' EXIT
-cp "$here/Dockerfile" "$here/serve.sh" "$ctx/"
+cp "$here/Dockerfile" "$here/serve.sh" "$here/constraints.txt" "$ctx/"
 args=()
 for v in UPSTREAM_COMMIT VLLM_WHEEL VLLM_WHEEL_SHA256 VLLM_BRANCH_COMMIT VLLM_BRANCH_SHA256 \
          PLUGIN_COMMIT PLUGIN_SHA256; do
