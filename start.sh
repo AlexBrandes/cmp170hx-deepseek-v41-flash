@@ -35,11 +35,27 @@ case "$PP_SIZE" in
      MAX_NUM_BATCHED_TOKENS=${MAX_NUM_BATCHED_TOKENS:-1024} ;;
   *) die "GPUS must name two or three cards, e.g. 0,2,1" ;;
 esac
+# Docker numbers the cards it passes in 0..n-1 in host order. Map each card number to that number, keeping the
+# order GPUS lists them in (0,2,1 stays 0,2,1; 3,4,5 becomes 0,1,2). Card UUIDs (GPU-...) mean the same inside.
+case "$GPUS" in
+  *GPU-*) CVD=$GPUS ;;
+  *)
+    case ",$GPUS," in *[!0-9,]*|*,,*) die "GPUS must list card numbers or UUIDs, e.g. 0,2,1 (got $GPUS)" ;; esac
+    CVD=
+    for g in ${GPUS//,/ }; do
+      rank=0
+      for h in ${GPUS//,/ }; do
+        if [ "$h" -lt "$g" ]; then rank=$((rank + 1)); fi
+      done
+      case ",$CVD," in *",$rank,"*) die "GPUS lists a card twice ($GPUS)" ;; esac
+      CVD=${CVD:+$CVD,}$rank
+    done ;;
+esac
 docker image inspect "$IMAGE" >/dev/null 2>&1 || docker pull "$IMAGE"
 mkdir -p "$CACHE_DIR"
 
 docker rm -f "$NAME" >/dev/null 2>&1 || true
-docker run -d --name "$NAME" --gpus "\"device=$GPUS\"" -e CUDA_VISIBLE_DEVICES="$GPUS" --shm-size 16g \
+docker run -d --name "$NAME" --gpus "\"device=$GPUS\"" -e CUDA_VISIBLE_DEVICES="$CVD" --shm-size 16g \
   --user "$(id -u):$(id -g)" -e HOME=/cache -e HF_HUB_OFFLINE=1 \
   -e PP_SIZE="$PP_SIZE" -e LAYER_PARTITION="$LAYER_PARTITION" \
   -e GPU_MEMORY_UTILIZATION="${GPU_MEMORY_UTILIZATION:-0.97}" \
